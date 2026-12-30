@@ -50,18 +50,17 @@ def cloud_images():
     login = unquote(config.username) + ':' + unquote(config.password)
     headers = {'Authorization':'Basic '+base64.b64encode(login.encode()).decode(),
                'Content-Type':'application/json'}
-    params = {'max_results':500}
+    yield from folder_images(headers)
+
+def paginate(headers, path, field, **params):
+    params['max_results'] = 500
     seen = set()
     while True:
-        request = Request('https://api.cloudinary.com/v1_1/dnc8kvt6m/resources/image/upload?'+urlencode(params),
+        request = Request('https://api.cloudinary.com/v1_1/dnc8kvt6m/'+path+'?'+urlencode(params),
                           headers=headers)
         with urlopen(request, timeout=60) as response:
             result = json.load(response)
-        print('Cloudinary results:', len(result['resources']), 'Readora folders:',
-              sum(bool((r.get('asset_folder') or '').startswith('readora/')) for r in result['resources']))
-        for row in result['resources']:
-            row.setdefault('status','active')
-            yield row
+        yield from result[field]
         cursor = result.get('next_cursor')
         if not cursor:
             return
@@ -70,10 +69,31 @@ def cloud_images():
         seen.add(cursor)
         params['next_cursor'] = cursor
 
+def folder_images(headers):
+    series = list(paginate(headers, 'folders/readora', 'folders'))
+    print('Readora series:', len(series))
+    if not series:
+        raise RuntimeError('Cloudinary API key cannot see Readora folders')
+    for book in series:
+        slug = book['name']
+        if not re.fullmatch('[a-z0-9-]+', slug) or not (ROOT/'chapters'/f'{slug}.json').exists():
+            continue
+        for chapter in paginate(headers, 'folders/readora/'+slug, 'folders'):
+            if not re.fullmatch(r'\d{1,6}-\d{1,4}', chapter['name']):
+                continue
+            directory = 'readora/'+slug+'/'+chapter['name']
+            files = list(paginate(headers, 'resources/by_asset_folder', 'resources', asset_folder=directory))
+            print('Chapter folder:', directory, len(files))
+            if not files:
+                continue
+            for row in files:
+                if row.get('resource_type') == 'image':
+                    row.setdefault('status','active')
+                    row['asset_folder'] = directory
+                    yield row
+
 def main(filename):
     rows = list(cloud_images()) if filename == '--cloud' else json.loads(Path(filename).read_text(encoding='utf-8-sig'))
-    if filename == '--cloud' and not rows:
-        raise RuntimeError('No uploaded images visible in the Readora account. Check Cloudinary API key permissions.')
     books = {p.stem: json.loads(p.read_text(encoding='utf8')) for p in (ROOT/'chapters').glob('*.json')}
     changed = set()
     for slug, chapter in additions(rows, books):
