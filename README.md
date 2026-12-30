@@ -4,6 +4,18 @@ Open index.html after extracting the archive. For GitHub Pages, place the conten
 
 ## Updating the library
 
+Upload public images in Cloudinary under **readora/frieren/4-20** for
+Frieren chapter 4 with 20 pages. Replace frieren with any slug in chapters/.
+Name pages 001.jpg, 002.jpg through 020.jpg. PNG, JPEG, WebP and AVIF are
+supported. Use a separate folder per chapter. Missing or duplicate numbers
+block publication. Existing chapters are never overwritten.
+
+The local Codex schedule checks Cloudinary every 30 minutes when running.
+It passes a JSON array of Cloudinary Search resources (all pages of results)
+to python sync_chapters.py PATH_TO_EXPORT and publishes changed chapter
+files and catalog.js via main. Keep the export outside the repo.
+Refresh after deployment.
+
 Edit chapters/<slug>.json or copy an existing file with a new lowercase slug. Use a title, cover URL, and chapters array. Set isNew to true for the Mới shelf. Each chapter needs a unique positive integer id, name and an ordered images array. Keep IDs stable for bookmarks. Use HTTPS URLs or paths relative to index.html.
 
 Run `python build.py` from this folder after changing JSON or adding local images. Commit the regenerated catalog.js with the source data. No server or build step is needed to read the supplied version.

@@ -1,0 +1,61 @@
+"""Import complete Cloudinary folders from a Search API JSON array."""
+import json, re, subprocess, sys
+from collections import defaultdict
+from pathlib import Path
+from urllib.request import urlopen
+
+ROOT = Path(__file__).resolve().parent
+CDN = 'https://res.cloudinary.com/dnc8kvt6m/image/upload/'
+
+def additions(rows, books):
+    groups = defaultdict(list)
+    for r in rows:
+        folder = re.fullmatch(r'readora/([a-z0-9-]+)/(\d{1,6})-(\d{1,4})', r.get('asset_folder', ''))
+        if folder:
+            slug, n, count = folder.groups()
+            if slug in books and int(n) and 0 < int(count) <= 2000:
+                groups[slug,int(n)].append((int(count),r))
+    for (slug,n), files in sorted(groups.items()):
+        if any(c['id'] == n for c in books[slug]['chapters']):
+            continue
+        total = files[0][0]
+        pages = {}
+        for count,r in files:
+            if count != total or r.get('type') != 'upload' or r.get('status') != 'active':
+                break
+            for name in (r.get('display_name') or '', r['public_id'].split('/')[-1]):
+                match = re.fullmatch(r'(?:page[-_ ]?)?(\d{1,6})(?:_[a-z0-9]{6,12})?(?:\.(?:png|jpe?g|webp|avif))?', name, re.I)
+                if match:
+                    break
+            url = r.get('secure_url','')
+            if not match or not url.startswith(CDN) or int(match[1]) in pages:
+                break
+            pages[int(match[1])] = url
+        else:
+            if set(pages) == set(range(1,total+1)) and len(set(pages.values())) == total:
+                yield slug, dict(id=n, name=f'Chương {n}', images=[pages[i] for i in sorted(pages)])
+                continue
+        print('Incomplete or ambiguous chapter:', slug, n)
+
+def main(filename):
+    rows = json.loads(Path(filename).read_text(encoding='utf-8-sig'))
+    books = {p.stem: json.loads(p.read_text(encoding='utf8')) for p in (ROOT/'chapters').glob('*.json')}
+    changed = set()
+    for slug, chapter in additions(rows, books):
+        for url in chapter['images']:
+            with urlopen(url, timeout=30) as response:
+                if not response.geturl().startswith(CDN) or response.headers.get_content_maintype() != 'image' or not response.read(32):
+                    raise ValueError('Unavailable page: '+url)
+        book = books[slug]
+        book['chapters'].append(chapter)
+        book['chapters'].sort(key=lambda c:c['id'])
+        book['isNew'] = True
+        changed.add(slug)
+        print('Added', slug, chapter['id'], len(chapter['images']))
+    for slug in changed:
+        (ROOT/'chapters'/f'{slug}.json').write_text(json.dumps(books[slug], ensure_ascii=False, indent=2), encoding='utf8', newline='\n')
+    if changed:
+        subprocess.run([sys.executable, str(ROOT/'build.py')], check=True)
+
+if __name__ == '__main__':
+    main(sys.argv[1])
