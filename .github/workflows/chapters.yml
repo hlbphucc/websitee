@@ -37,12 +37,7 @@ jobs:
             echo "::error::Set CLOUDINARY_URL in Actions secrets"
             exit 1
           fi
-          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
-            echo '[{"asset_folder":"readora/hxh/999991-1","secure_url":"https://res.cloudinary.com/dnc8kvt6m/image/upload/v1798619873/readora_test_f64068c/001.svg","public_id":"readora_test_f64068c/001","display_name":"001","type":"upload","status":"active"}]' > "$RUNNER_TEMP/sample.json"
-            python3 -B sync_chapters.py "$RUNNER_TEMP/sample.json"
-          else
-            python3 -B sync_chapters.py --cloud
-          fi
+          python3 -B sync_chapters.py --cloud
           echo "ready=true" >> "$GITHUB_OUTPUT"
       - name: Publish complete chapters
         if: steps.cloud.outputs.ready == 'true'

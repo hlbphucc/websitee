@@ -3,7 +3,7 @@ import json, re, subprocess, sys
 from collections import defaultdict
 from pathlib import Path
 from urllib.request import urlopen, Request
-from urllib.parse import urlsplit, unquote, urlencode
+from urllib.parse import urlsplit, unquote
 import os, base64
 
 ROOT = Path(__file__).resolve().parent
@@ -12,8 +12,7 @@ CDN = 'https://res.cloudinary.com/dnc8kvt6m/image/upload/'
 def additions(rows, books):
     groups = defaultdict(list)
     for r in rows:
-        directory = r.get('asset_folder') or r.get('folder') or ''
-        folder = re.fullmatch(r'readora/([a-z0-9-]+)/(\d{1,6})-(\d{1,4})', directory.strip('/'))
+        folder = re.fullmatch(r'readora/([a-z0-9-]+)/(\d{1,6})-(\d{1,4})', r.get('asset_folder', ''))
         if folder:
             slug, n, count = folder.groups()
             if slug in books and int(n) and 0 < int(count) <= 2000:
@@ -50,17 +49,17 @@ def cloud_images():
     login = unquote(config.username) + ':' + unquote(config.password)
     headers = {'Authorization':'Basic '+base64.b64encode(login.encode()).decode(),
                'Content-Type':'application/json'}
-    yield from folder_images(headers)
-
-def paginate(headers, path, field, **params):
-    params['max_results'] = 500
+    params = {'expression':'resource_type:image AND asset_folder:readora/*', 'max_results':500}
     seen = set()
     while True:
-        request = Request('https://api.cloudinary.com/v1_1/dnc8kvt6m/'+path+'?'+urlencode(params),
-                          headers=headers)
+        request = Request('https://api.cloudinary.com/v1_1/dnc8kvt6m/resources/search',
+                          data=json.dumps(params).encode(), headers=headers)
         with urlopen(request, timeout=60) as response:
             result = json.load(response)
-        yield from result[field]
+        if not result['resources'] and (result.get('total_count') or result.get('next_cursor')):
+            raise RuntimeError('Cloudinary returned an empty result page despite matches. Check API key read access.')
+        print('Cloudinary images in Readora folders:', len(result['resources']))
+        yield from result['resources']
         cursor = result.get('next_cursor')
         if not cursor:
             return
@@ -69,31 +68,8 @@ def paginate(headers, path, field, **params):
         seen.add(cursor)
         params['next_cursor'] = cursor
 
-def folder_images(headers):
-    series = list(paginate(headers, 'folders/readora', 'folders'))
-    print('Readora series:', len(series))
-    if not series:
-        raise RuntimeError('Cloudinary API key cannot see Readora folders')
-    for book in series:
-        slug = book['name']
-        if not re.fullmatch('[a-z0-9-]+', slug) or not (ROOT/'chapters'/f'{slug}.json').exists():
-            continue
-        for chapter in paginate(headers, 'folders/readora/'+slug, 'folders'):
-            if not re.fullmatch(r'\d{1,6}-\d{1,4}', chapter['name']):
-                continue
-            directory = 'readora/'+slug+'/'+chapter['name']
-            files = list(paginate(headers, 'resources/by_asset_folder', 'resources', asset_folder=directory))
-            print('Chapter folder:', directory, len(files))
-            if not files:
-                continue
-            for row in files:
-                if row.get('resource_type') == 'image':
-                    row.setdefault('status','active')
-                    row['asset_folder'] = directory
-                    yield row
-
 def main(filename):
-    rows = list(cloud_images()) if filename == '--cloud' else json.loads(Path(filename).read_text(encoding='utf-8-sig'))
+    rows = cloud_images() if filename == '--cloud' else json.loads(Path(filename).read_text(encoding='utf-8-sig'))
     books = {p.stem: json.loads(p.read_text(encoding='utf8')) for p in (ROOT/'chapters').glob('*.json')}
     changed = set()
     for slug, chapter in additions(rows, books):
