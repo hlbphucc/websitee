@@ -2,7 +2,6 @@
 const $ = s => document.querySelector(s);
 const main = $('main');
 const page = location.pathname.split('/').pop().split('.')[0];
-const params = new URLSearchParams(location.search);
 const esc = s => String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
 const root = document.documentElement;
 function read(key, fallback) {
@@ -85,7 +84,15 @@ function browse(){
   main.oninput=filter;
   filter();
 }
+function navigateReader(href){
+  if(location.protocol==='file:'){location.assign(href);return}
+  history.pushState(null,'',href);
+  reader();
+  window.scrollTo(0,0);
+}
 function reader(){
+  document.onkeydown=null;
+  const params=new URLSearchParams(location.search);
   const id=params.get('story')??'dandadan';
   if(!ids.includes(id)){main.innerHTML='<h1>Không tìm thấy truyện</h1><a href="main.html">Khám phá →</a>';return}
   const b=books[id], n=Number(params.get('chapter'));
@@ -107,7 +114,9 @@ function reader(){
   main.innerHTML=`<h2>${esc(b.title)}</h2><div class="bar">${controls}
     <select aria-label="Chương">${list.map(x=>`<option value="${x.id}" ${x===c?'selected':''}>${esc(x.name)}</option>`).join('')}</select></div>
     <div class="pages"></div><div class="row">${controls}</div>`;
-  $('select').onchange=e=>location.assign(url(id,e.target.value));
+  document.title=b.title+' · '+c.name+' · Readora';
+  $('select').onchange=e=>navigateReader(url(id,e.target.value));
+  const pages=document.createDocumentFragment();
   c.images.forEach((src,i)=>{
     const img=new Image();
     img.alt='Trang '+(i+1);
@@ -118,17 +127,27 @@ function reader(){
       retry.onclick=()=>{retry.replaceWith(img);img.src=src};
       img.replaceWith(retry);
     };
-    $('.pages').append(img);
+    pages.append(img);
     img.src=src;
   });
+  $('.pages').append(pages);
   document.onkeydown=e=>{
     if(e.target!==document.body||e.altKey||e.ctrlKey||e.metaKey)return;
     const next=list[pos+({'ArrowLeft':-1,'ArrowRight':1}[e.key])];
-    if(next)location.assign(url(id,next.id));
+    if(next)navigateReader(url(id,next.id));
   };
 }
 switch(page){
-  case 'reader':reader();break;
+  case 'reader':
+    main.addEventListener('click',e=>{
+      const link=e.target.closest('a[href^="reader.html?"]');
+      if(!link || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || location.protocol==='file:')return;
+      e.preventDefault();
+      navigateReader(link.href);
+    });
+    window.addEventListener('popstate',reader);
+    reader();
+    break;
   case 'library':library();break;
   case 'aboutus':main.innerHTML='<h1>Readora</h1><p>Phát triển bởi Hồ Lê Bá Phúc.</p><p>Tủ sách và lịch sử đọc được lưu trên trình duyệt này.</p>';break;
   case 'loginpage':
