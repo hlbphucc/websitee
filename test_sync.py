@@ -19,5 +19,5 @@ class SyncTest(unittest.TestCase):
     def test_pages(self, fetch):
         fetch.side_effect = [io.BytesIO(b'{"resources":[{"id":1}],"next_cursor":"more"}'),
                              io.BytesIO(b'{"resources":[{"id":2}]}')]
-        self.assertEqual(list(sync.cloud_images()), [{'id':1},{'id':2}])
-        self.assertEqual(json.loads(fetch.call_args.args[0].data)['next_cursor'], 'more')
+        self.assertEqual([r['id'] for r in sync.cloud_images()], [1,2])
+        self.assertIn('next_cursor=more',fetch.call_args.args[0].full_url)

@@ -3,7 +3,7 @@ import json, re, subprocess, sys
 from collections import defaultdict
 from pathlib import Path
 from urllib.request import urlopen, Request
-from urllib.parse import urlsplit, unquote
+from urllib.parse import urlsplit, unquote, urlencode
 import os, base64
 
 ROOT = Path(__file__).resolve().parent
@@ -50,16 +50,18 @@ def cloud_images():
     login = unquote(config.username) + ':' + unquote(config.password)
     headers = {'Authorization':'Basic '+base64.b64encode(login.encode()).decode(),
                'Content-Type':'application/json'}
-    params = {'expression':'resource_type:image', 'max_results':500}
+    params = {'max_results':500}
     seen = set()
     while True:
-        request = Request('https://api.cloudinary.com/v1_1/dnc8kvt6m/resources/search',
-                          data=json.dumps(params).encode(), headers=headers)
+        request = Request('https://api.cloudinary.com/v1_1/dnc8kvt6m/resources/image/upload?'+urlencode(params),
+                          headers=headers)
         with urlopen(request, timeout=60) as response:
             result = json.load(response)
         print('Cloudinary results:', len(result['resources']), 'Readora folders:',
               sum(bool((r.get('asset_folder') or '').startswith('readora/')) for r in result['resources']))
-        yield from result['resources']
+        for row in result['resources']:
+            row.setdefault('status','active')
+            yield row
         cursor = result.get('next_cursor')
         if not cursor:
             return
@@ -69,7 +71,9 @@ def cloud_images():
         params['next_cursor'] = cursor
 
 def main(filename):
-    rows = cloud_images() if filename == '--cloud' else json.loads(Path(filename).read_text(encoding='utf-8-sig'))
+    rows = list(cloud_images()) if filename == '--cloud' else json.loads(Path(filename).read_text(encoding='utf-8-sig'))
+    if filename == '--cloud' and not rows:
+        raise RuntimeError('No uploaded images visible in the Readora account. Check Cloudinary API key permissions.')
     books = {p.stem: json.loads(p.read_text(encoding='utf8')) for p in (ROOT/'chapters').glob('*.json')}
     changed = set()
     for slug, chapter in additions(rows, books):
