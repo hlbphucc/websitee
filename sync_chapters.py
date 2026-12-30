@@ -50,7 +50,7 @@ def cloud_images():
     login = unquote(config.username) + ':' + unquote(config.password)
     headers = {'Authorization':'Basic '+base64.b64encode(login.encode()).decode(),
                'Content-Type':'application/json'}
-    params = {'expression':'resource_type:image AND asset_folder:readora/*', 'max_results':500,
+    params = {'expression':'resource_type:image', 'max_results':500,
               'fields':['asset_folder','public_id','display_name','status','type','secure_url']}
     seen = set()
     while True:
@@ -58,7 +58,8 @@ def cloud_images():
                           data=json.dumps(params).encode(), headers=headers)
         with urlopen(request, timeout=60) as response:
             result = json.load(response)
-        print('Cloudinary results:', len(result['resources']))
+        print('Cloudinary results:', len(result['resources']), 'Readora folders:',
+              sum(bool((r.get('asset_folder') or '').startswith('readora/')) for r in result['resources']))
         yield from result['resources']
         cursor = result.get('next_cursor')
         if not cursor:

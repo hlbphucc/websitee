@@ -17,7 +17,7 @@ class SyncTest(unittest.TestCase):
     @patch.dict(os.environ, CLOUDINARY_URL='CLOUDINARY_URL="cloudinary://test:example@dnc8kvt6m"')
     @patch.object(sync, 'urlopen')
     def test_pages(self, fetch):
-        fetch.side_effect = [io.BytesIO(b'{"resources":[1],"next_cursor":"more"}'),
-                             io.BytesIO(b'{"resources":[2]}')]
-        self.assertEqual(list(sync.cloud_images()), [1,2])
+        fetch.side_effect = [io.BytesIO(b'{"resources":[{"id":1}],"next_cursor":"more"}'),
+                             io.BytesIO(b'{"resources":[{"id":2}]}')]
+        self.assertEqual(list(sync.cloud_images()), [{'id':1},{'id':2}])
         self.assertEqual(json.loads(fetch.call_args.args[0].data)['next_cursor'], 'more')
