@@ -40,7 +40,9 @@ def additions(rows, books):
         print('Incomplete or ambiguous chapter:', slug, n)
 
 def cloud_images():
-    config = urlsplit(os.environ.pop('CLOUDINARY_URL').strip())
+    raw = os.environ.pop('CLOUDINARY_URL').strip().strip('"\'').strip()
+    raw = re.sub(r'^(?:export\s+)?CLOUDINARY_URL\s*=\s*', '', raw).strip('"\'').strip()
+    config = urlsplit(raw)
     if (config.scheme != 'cloudinary' or config.hostname != 'dnc8kvt6m'
             or not config.username or not config.password):
         raise ValueError('Check CLOUDINARY_URL for the Readora account')
