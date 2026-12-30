@@ -50,8 +50,7 @@ def cloud_images():
     login = unquote(config.username) + ':' + unquote(config.password)
     headers = {'Authorization':'Basic '+base64.b64encode(login.encode()).decode(),
                'Content-Type':'application/json'}
-    params = {'expression':'resource_type:image', 'max_results':500,
-              'fields':['asset_folder','public_id','display_name','status','type','secure_url']}
+    params = {'expression':'resource_type:image', 'max_results':500}
     seen = set()
     while True:
         request = Request('https://api.cloudinary.com/v1_1/dnc8kvt6m/resources/search',
