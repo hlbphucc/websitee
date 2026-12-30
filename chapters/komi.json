@@ -1,0 +1,40 @@
+{
+  "title": "Komi không thể giao tiếp",
+  "cover": "https://res.cloudinary.com/dnc8kvt6m/image/upload/v1768113005/Cover_Komi_eshpzr.jpg",
+  "chapters": [
+    {
+      "id": 1,
+      "name": "Chương 1",
+      "images": [
+        "KomiChap1Page1.jpeg",
+        "KomiChap1Page2.jpeg",
+        "KomiChap1Page3.jpeg",
+        "KomiChap1Page4.jpeg",
+        "KomiChap1Page5.jpeg",
+        "KomiChap1Page6.jpeg",
+        "KomiChap1Page7.jpeg"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "Chương 2",
+      "images": [
+        "KomiChap2Page1.jpeg",
+        "KomiChap2Page2.jpeg",
+        "KomiChap2Page3.jpeg",
+        "KomiChap2Page4.jpeg",
+        "KomiChap2Page5.jpeg",
+        "KomiChap2Page6.jpeg"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "Chương 3",
+      "images": [
+        "KomiChap3Page1.jpeg",
+        "KomiChap3Page2.jpeg",
+        "KomiChap3Page3.jpeg"
+      ]
+    }
+  ]
+}
