@@ -10,7 +10,8 @@ Name pages 001.jpg, 002.jpg through 020.jpg. PNG, JPEG, WebP and AVIF are
 supported. Use a separate folder per chapter. Missing or duplicate numbers
 block publication. Existing chapters are never overwritten.
 
-GitHub Actions checks Cloudinary at minutes 12 and 42 of each hour (UTC).
+GitHub Actions checks Cloudinary at minutes 24 and 54 of each hour (UTC).
+GitHub can delay scheduled runs. Check the schedule event in the Actions history.
 Set the repository Actions secret CLOUDINARY_URL using the Cloudinary
 environment URL for dnc8kvt6m. Never commit it. To sync immediately, open
 Actions → Readora chapter sync → Run workflow on main, leaving check_only off.
