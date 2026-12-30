@@ -10,10 +10,11 @@ Name pages 001.jpg, 002.jpg through 020.jpg. PNG, JPEG, WebP and AVIF are
 supported. Use a separate folder per chapter. Missing or duplicate numbers
 block publication. Existing chapters are never overwritten.
 
-The local Codex schedule checks Cloudinary every 30 minutes when running.
-It passes a JSON array of Cloudinary Search resources (all pages of results)
-to python sync_chapters.py PATH_TO_EXPORT and publishes changed chapter
-files and catalog.js via main. Keep the export outside the repo.
+GitHub Actions checks Cloudinary at minutes 12 and 42 of each hour (UTC).
+Set the repository Actions secret CLOUDINARY_URL using the Cloudinary
+environment URL for dnc8kvt6m. Never commit it. To sync immediately, open
+Actions → Readora chapter sync → Run workflow on main, leaving check_only off.
+The workflow commits new chapters and catalog.js and requests a Pages build.
 Refresh after deployment.
 
 Edit chapters/<slug>.json or copy an existing file with a new lowercase slug. Use a title, cover URL, and chapters array. Set isNew to true for the Mới shelf. Each chapter needs a unique positive integer id, name and an ordered images array. Keep IDs stable for bookmarks. Use HTTPS URLs or paths relative to index.html.

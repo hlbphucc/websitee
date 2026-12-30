@@ -2,7 +2,9 @@
 import json, re, subprocess, sys
 from collections import defaultdict
 from pathlib import Path
-from urllib.request import urlopen
+from urllib.request import urlopen, Request
+from urllib.parse import urlsplit, unquote
+import os, base64
 
 ROOT = Path(__file__).resolve().parent
 CDN = 'https://res.cloudinary.com/dnc8kvt6m/image/upload/'
@@ -37,8 +39,32 @@ def additions(rows, books):
                 continue
         print('Incomplete or ambiguous chapter:', slug, n)
 
+def cloud_images():
+    config = urlsplit(os.environ.pop('CLOUDINARY_URL').strip())
+    if (config.scheme != 'cloudinary' or config.hostname != 'dnc8kvt6m'
+            or not config.username or not config.password):
+        raise ValueError('Check CLOUDINARY_URL for the Readora account')
+    login = unquote(config.username) + ':' + unquote(config.password)
+    headers = {'Authorization':'Basic '+base64.b64encode(login.encode()).decode(),
+               'Content-Type':'application/json'}
+    params = {'expression':'resource_type:image AND asset_folder:readora/*', 'max_results':500}
+    seen = set()
+    while True:
+        request = Request('https://api.cloudinary.com/v1_1/dnc8kvt6m/resources/search',
+                          data=json.dumps(params).encode(), headers=headers)
+        with urlopen(request, timeout=60) as response:
+            result = json.load(response)
+        yield from result['resources']
+        cursor = result.get('next_cursor')
+        if not cursor:
+            return
+        if cursor in seen:
+            raise RuntimeError('Repeated Cloudinary cursor')
+        seen.add(cursor)
+        params['next_cursor'] = cursor
+
 def main(filename):
-    rows = json.loads(Path(filename).read_text(encoding='utf-8-sig'))
+    rows = cloud_images() if filename == '--cloud' else json.loads(Path(filename).read_text(encoding='utf-8-sig'))
     books = {p.stem: json.loads(p.read_text(encoding='utf8')) for p in (ROOT/'chapters').glob('*.json')}
     changed = set()
     for slug, chapter in additions(rows, books):

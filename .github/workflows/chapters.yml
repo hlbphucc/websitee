@@ -1,0 +1,62 @@
+name: Readora chapter sync
+on:
+  schedule:
+    - cron: '12,42 * * * *'
+  workflow_dispatch:
+    inputs:
+      check_only:
+        description: 'Run offline tests only'
+        type: boolean
+        default: false
+permissions:
+  contents: write
+  pages: write
+concurrency:
+  group: readora-chapters
+  cancel-in-progress: false
+jobs:
+  sync:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test chapter import
+        run: python3 -B -m unittest test_sync
+      - name: Read Cloudinary
+        if: ${{ !inputs.check_only }}
+        env:
+          CLOUDINARY_URL: ${{ secrets.CLOUDINARY_URL }}
+        run: |
+          if [ -z "$CLOUDINARY_URL" ]; then
+            echo "::error::Set CLOUDINARY_URL in Actions secrets"
+            exit 1
+          fi
+          python3 -B sync_chapters.py --cloud
+      - name: Publish complete chapters
+        if: ${{ !inputs.check_only }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add -- chapters/*.json catalog.js
+          if ! git diff --cached --quiet; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git commit -m "Sync complete Readora chapters from Cloudinary"
+            git push origin HEAD:main
+          elif [[ "$(git log -1 --format=%s)" != 'Sync complete Readora chapters from Cloudinary' ]]; then
+            exit 0
+          fi
+          endpoint="repos/$GITHUB_REPOSITORY/pages/builds"
+          revision=$(git rev-parse HEAD)
+          latest=$(gh api "$endpoint/latest" --jq '.commit + ":" + .status')
+          if [[ "$latest" != "$revision:built" && "$latest" != "$revision:building" && "$latest" != "$revision:queued" ]]; then
+            gh api -X POST "$endpoint" --silent
+          fi
+          for i in {1..40}; do
+            state=$(gh api "$endpoint/latest" --jq '.commit + ":" + .status')
+            if [[ "$state" == "$revision:built" ]]; then exit 0; fi
+            sleep 10
+          done
+          echo "::error::Pages deployment was not confirmed"
+          exit 1
