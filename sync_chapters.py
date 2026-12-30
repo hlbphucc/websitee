@@ -12,7 +12,8 @@ CDN = 'https://res.cloudinary.com/dnc8kvt6m/image/upload/'
 def additions(rows, books):
     groups = defaultdict(list)
     for r in rows:
-        folder = re.fullmatch(r'readora/([a-z0-9-]+)/(\d{1,6})-(\d{1,4})', r.get('asset_folder', ''))
+        directory = r.get('asset_folder') or r.get('folder') or ''
+        folder = re.fullmatch(r'readora/([a-z0-9-]+)/(\d{1,6})-(\d{1,4})', directory.strip('/'))
         if folder:
             slug, n, count = folder.groups()
             if slug in books and int(n) and 0 < int(count) <= 2000:
@@ -49,13 +50,15 @@ def cloud_images():
     login = unquote(config.username) + ':' + unquote(config.password)
     headers = {'Authorization':'Basic '+base64.b64encode(login.encode()).decode(),
                'Content-Type':'application/json'}
-    params = {'expression':'resource_type:image AND asset_folder:readora/*', 'max_results':500}
+    params = {'expression':'resource_type:image AND asset_folder:readora/*', 'max_results':500,
+              'fields':['asset_folder','public_id','display_name','status','type','secure_url']}
     seen = set()
     while True:
         request = Request('https://api.cloudinary.com/v1_1/dnc8kvt6m/resources/search',
                           data=json.dumps(params).encode(), headers=headers)
         with urlopen(request, timeout=60) as response:
             result = json.load(response)
+        print('Cloudinary results:', len(result['resources']))
         yield from result['resources']
         cursor = result.get('next_cursor')
         if not cursor:
