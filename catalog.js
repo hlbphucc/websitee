@@ -232,7 +232,7 @@ const books = {
           "FrierenPage34.jpg",
           "FrierenPage35.jpg"
         ],
-        "ready": false
+        "ready": true
       },
       {
         "id": 2,
@@ -273,7 +273,7 @@ const books = {
           "FrierenChap2Page33.jpg",
           "FrierenChap2Page34.jpg"
         ],
-        "ready": false
+        "ready": true
       },
       {
         "id": 3,
@@ -314,7 +314,7 @@ const books = {
           "FrierenChap3Page33.jpg",
           "FrierenChap3Page34.jpg"
         ],
-        "ready": false
+        "ready": true
       }
     ],
     "hasCover": true
@@ -359,7 +359,7 @@ const books = {
           "HxHChap1_ (29).png",
           "HxHChap1_ (30).png"
         ],
-        "ready": false
+        "ready": true
       },
       {
         "id": 2,
@@ -389,7 +389,7 @@ const books = {
           "HxHChap2_ (22).png",
           "HxHChap2_ (23).png"
         ],
-        "ready": false
+        "ready": true
       },
       {
         "id": 3,
@@ -415,10 +415,10 @@ const books = {
           "HxHChap3_ (18).png",
           "HxHChap3_ (19).png"
         ],
-        "ready": false
+        "ready": true
       }
     ],
-    "hasCover": false
+    "hasCover": true
   },
   "ichi": {
     "title": "Ichi",
@@ -476,7 +476,7 @@ const books = {
           "IchiChap1_46.jpg",
           "IchiChap1_47.jpg"
         ],
-        "ready": false
+        "ready": true
       },
       {
         "id": 2,
@@ -505,7 +505,7 @@ const books = {
           "IchiChap2_21.jpg",
           "IchiChap2_22.jpg"
         ],
-        "ready": false
+        "ready": true
       },
       {
         "id": 3,
@@ -533,7 +533,7 @@ const books = {
           "IchiChap3_20.jpg",
           "IchiChap3_21.jpg"
         ],
-        "ready": false
+        "ready": true
       }
     ],
     "hasCover": true
@@ -554,7 +554,7 @@ const books = {
           "KomiChap1Page6.jpeg",
           "KomiChap1Page7.jpeg"
         ],
-        "ready": false
+        "ready": true
       },
       {
         "id": 2,
@@ -567,7 +567,7 @@ const books = {
           "KomiChap2Page5.jpeg",
           "KomiChap2Page6.jpeg"
         ],
-        "ready": false
+        "ready": true
       },
       {
         "id": 3,
@@ -577,7 +577,7 @@ const books = {
           "KomiChap3Page2.jpeg",
           "KomiChap3Page3.jpeg"
         ],
-        "ready": false
+        "ready": true
       }
     ],
     "hasCover": true
