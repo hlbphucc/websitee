@@ -16,7 +16,7 @@ button,select{cursor:pointer}
 button:hover,input:focus{border-color:var(--accent)}
 .hero{background:radial-gradient(circle at 78% 50%,#747860,transparent 38%),#222b23;color:#fff9ec;border-radius:24px;display:flex;align-items:center;justify-content:space-between;padding:4% 9%;margin-bottom:28px;overflow:hidden}
 .hero .cover{width:24%;transform:rotate(8deg);box-shadow:0 14px 32px #1118}
-h1,h2{font-family:Georgia,serif;line-height:1.1;letter-spacing:-.04em}
+h1,h2{font-family:Cambria,"Times New Roman",serif;line-height:1.1;letter-spacing:-.025em}
 h1{font-size:clamp(34px,6vw,78px);margin:20px 0}
 h2{font-size:30px;margin-right:auto}
 .cta{display:inline-block;background:#f9c56d;color:#25201c;border:0;font-weight:bold;padding:12px 24px}
