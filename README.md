@@ -1,5 +1,26 @@
 # Readora
 
+## Khu đăng truyện
+
+Mở [Đăng truyện](https://hlbphucc.github.io/websitee/creator.html) và chọn
+**Xin quyền đăng truyện**. Dùng tài khoản GitHub cá nhân gửi yêu cầu với
+tiêu đề giữ nguyên là `[Readora] Creator`. Chủ kho kiểm tra người gửi rồi
+bình luận riêng một dòng `/approve` trong yêu cầu để cấp quyền. Không cấp
+quyền ghi kho cho nhóm dịch. Hệ thống đối chiếu ID GitHub của người gửi.
+
+- Chọn ảnh bìa và tên cho bộ mới. Chọn các trang, kiểm tra thứ tự rồi tải
+  các gói ZIP. Trong bài gửi GitHub mới, giữ nguyên dòng JSON, thả toàn bộ
+  ZIP bên dưới và chờ tải xong trước khi tạo Issue. Tất cả đều công khai.
+- Mỗi bài hợp lệ được đăng tự động. Khi gửi lại, tạo Issue mới. Bot bỏ
+  qua chỉnh sửa để tránh thay nội dung sau khi kiểm tra người gửi.
+- Truyện mới có mã series-<số Issue> và thuộc về tài khoản đã tạo.
+  Để cho phép một nhóm thêm chương cho bộ có sẵn, thêm mã bộ vào mảng
+  `series` của nhóm trong creators.json, ví dụ `["frieren"]`. Xóa mục
+  tài khoản để thu hồi quyền. Chủ kho có thể đăng mọi bộ.
+- Ảnh do nhóm gửi được chuyển thành WebP trong uploads/ trên GitHub Pages.
+  ZIP gốc nằm trong tệp đính kèm công khai của GitHub. Theo dõi dung lượng
+  kho khi đăng nhiều chương. Cloudinary vẫn phục vụ các bộ đã có.
+
 Open index.html after extracting the archive. For GitHub Pages, place the contents of Readora at the publishing root. Keep the relative folder layout. External artwork requires internet access.
 
 ## Updating the library

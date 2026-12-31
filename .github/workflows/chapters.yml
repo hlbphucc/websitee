@@ -15,7 +15,7 @@ permissions:
   pages: write
 concurrency:
   group: readora-chapters
-  cancel-in-progress: false
+  queue: max
 jobs:
   sync:
     if: github.ref == 'refs/heads/main'

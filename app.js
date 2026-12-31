@@ -20,6 +20,7 @@ const ready = id => books[id].chapters.filter(c=>c.ready);
 const resume = id => ready(id).find(c=>c.id===progress[id]?.chapter) || ready(id)[0];
 $('header').innerHTML = `<nav><a class="logo" href="index.html">Read<span>ora</span></a>
 <a href="main.html">Khám phá</a><a href="new.html">Mới</a><a href="library.html">Tủ sách</a>
+<a href="creator.html">Đăng truyện</a>
 <button id="theme" aria-label="Chế độ tối"></button>
 <a href="loginpage.html" class="user">${esc(profile||'Hồ sơ')}</a></nav><div id="notice" role="status"></div>`;
 function theme() {
@@ -100,6 +101,7 @@ function reader(){
   document.title=b.title+' · Readora';
   if(!c){
     main.innerHTML=`<div class="row"><h1>${esc(b.title)}</h1>${star(id)}</div>
+    ${b.creator?'<p>Nhóm dịch · @'+esc(b.creator)+'</p>':''}
     ${params.has('chapter')?'<p>Chương này chưa có sẵn.</p>':''}
     ${resume(id)?`<a class="cta" href="${url(id,resume(id).id)}">${progress[id]?'Đọc tiếp':'Đọc ngay'} →</a>`:''}
     <h2>Danh sách chương</h2>`+(b.chapters.map(x=>x.ready?
@@ -138,6 +140,7 @@ function reader(){
   };
 }
 switch(page){
+  case 'creator':break;
   case 'reader':
     main.addEventListener('click',e=>{
       const link=e.target.closest('a[href^="reader.html?"]');
