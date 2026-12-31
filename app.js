@@ -15,7 +15,7 @@ const profile = read('name','');
 const stars = new Set(read('stars',[]));
 const progress = read('progress',{});
 const ids = Object.keys(books);
-const platform={url:'',key:''};
+const platform={url:'https://wqzecmhskusegmhvhowg.supabase.co',key:'sb_publishable_h9C-kF2ZXtvuo3b6xxHIDQ_ScrOELYb'};
 async function loadSeries(){
   if(!platform.url)return;
   const r=await fetch(platform.url+'/functions/v1/readora?action=catalog',{headers:{apikey:platform.key},signal:AbortSignal.timeout(8000)});

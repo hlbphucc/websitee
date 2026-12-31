@@ -68,7 +68,7 @@ async function request(path,body,session=true){
   const data=await r.json();
   if(!r.ok){
     if(session&&r.status===401){sessionStorage.removeItem('creator-session');auth.hidden=false;studio.hidden=true}
-    throw Error(typeof data==='string'?data:session?'Không kết nối được máy chủ.':'Kiểm tra email, mật khẩu và xác nhận email trước khi đăng nhập.');
+    throw Error(typeof data==='string'?data:session?'Không kết nối được máy chủ.':'Kiểm tra tên đăng nhập và mật khẩu.');
   }
   return data;
 }
@@ -77,7 +77,7 @@ async function dashboard(){
   studio.hidden=true;$('#approvals').replaceChildren();
   const {me,mine,pending}=await api('me');
   auth.hidden=true;$('#account').hidden=false;
-  statusBox.textContent=me.name+' · '+(me.role==='pending'?'Chờ quản trị viên duyệt':me.role==='blocked'?'Đã khóa':'Đã duyệt');
+  statusBox.textContent=me.name+' · '+(me.role==='pending'?'Chờ quản trị viên duyệt · Mã tài khoản: '+me.id:me.role==='blocked'?'Đã khóa':me.role==='admin'?'Quản trị viên':'Đã duyệt');
   if(!['creator','admin'].includes(me.role))return;
   await loadSeries();
   story.length=1;
@@ -85,7 +85,7 @@ async function dashboard(){
   story.onchange();studio.hidden=false;
   for(const user of pending){
     const row=document.createElement('p'),btn=document.createElement('button');
-    row.textContent=user.name+' · '+user.id+' ';
+    row.textContent=user.name+' · '+(user.handle?'@'+user.handle:user.id)+' ';
     btn.textContent='Duyệt tài khoản';
     btn.onclick=async()=>{
       btn.disabled=true;
@@ -106,15 +106,11 @@ auth.onsubmit=async e=>{
   e.preventDefault();
   $('#enter').disabled=mode.disabled=true;
   try{
-    const data={email:$('#email').value.trim(),password:$('#password').value};
-    if(signup)data.data={name:$('#name').value.trim()};
-    const login=await request('/auth/v1/'+(signup?'signup?redirect_to='+encodeURIComponent(location.origin+location.pathname):'token?grant_type=password'),data,false);
+    const handle=$('#handle').value.trim().toLowerCase(),password=$('#password').value;
+    if(signup)await request('/functions/v1/readora?action=register',{handle,password,name:$('#name').value.trim()},false);
+    const login=await request('/auth/v1/token?grant_type=password',{email:handle+'@accounts.readora.invalid',password},false);
     $('#password').value='';
-    if(!login.access_token){
-      signup=false;$('#pen').hidden=true;$('#name').required=false;
-      $('#enter').textContent='Đăng nhập';mode.textContent='Đăng ký tài khoản';$('#password').autocomplete='current-password';
-      statusBox.textContent='Hãy xác nhận email rồi đăng nhập để gửi yêu cầu duyệt.';return;
-    }
+    if(!login.access_token)throw Error('Vui lòng đăng nhập lại.');
     token=login.access_token;sessionStorage.setItem('creator-session',token);
     await dashboard();
   }catch(err){statusBox.textContent=err.message}
@@ -155,4 +151,4 @@ studio.onsubmit=async e=>{
 };
 if(!platform.url)statusBox.textContent='Khu đăng truyện đang chờ kết nối máy chủ.';
 else if(token)$('#refresh').click();
-else{auth.hidden=false;statusBox.textContent='Đăng nhập bằng email của nhóm dịch.'}
+else{auth.hidden=false;statusBox.textContent='Đăng nhập hoặc đăng ký để chủ Readora duyệt tài khoản.'}

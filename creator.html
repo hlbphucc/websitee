@@ -10,9 +10,9 @@
 <small>READORA / NHÓM DỊCH</small><h1>Đăng truyện</h1>
 <p id="status" role="status">Đang kết nối…</p>
 <form id="auth" hidden>
-<label>Email<input type="email" required autocomplete="email" id="email"></label>
+<label>Tên đăng nhập<input required autocomplete="username" id="handle" pattern="[a-zA-Z][a-zA-Z0-9_]{3,29}" placeholder="Ví dụ: nhom_dich_01"></label>
 <label>Mật khẩu<input type="password" required minlength="10" maxlength="64" id="password" autocomplete="current-password"></label>
-<label id="pen" hidden>Tên nhóm dịch<input id="name" maxlength="60" autocomplete="organization"></label>
+<label id="pen" hidden>Tên nhóm dịch<input id="name" maxlength="60" autocomplete="organization">Tên đăng nhập dài 4–30 ký tự, bắt đầu bằng chữ, chỉ gồm chữ không dấu, số và dấu gạch dưới. Mật khẩu từ 10 ký tự. Chưa hỗ trợ khôi phục qua email.</label>
 <button class="cta" id="enter">Đăng nhập</button>
 <button type="button" id="mode">Đăng ký tài khoản</button></form>
 <div id="account" hidden><button id="refresh">Kiểm tra trạng thái</button> <button id="logout">Đăng xuất</button></div>

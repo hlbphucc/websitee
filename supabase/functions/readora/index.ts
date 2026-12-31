@@ -112,6 +112,40 @@ export async function handler(req: Request) {
     if (req.method === "GET" && action === "catalog") {
       return result(await db("readora_catalog?order=title"));
     }
+    if (req.method === "POST" && action === "register") {
+      const { handle, password, name } = await req.json();
+      if (
+        typeof handle !== "string" || !/^[a-z][a-z0-9_]{3,29}$/.test(handle) ||
+        typeof password !== "string" || password.length < 10 ||
+        new TextEncoder().encode(password).length > 72 ||
+        typeof name !== "string" || !name.trim() || name.length > 60
+      ) {
+        return result("Kiểm tra tên đăng nhập, tên nhóm và mật khẩu.", 400);
+      }
+      if (!await db("rpc/readora_signup_slot", {})) {
+        return result("Quá nhiều lượt đăng ký. Vui lòng thử lại sau.", 429);
+      }
+      // Reserved, non-deliverable Auth identifier. Never claim ownership of a real mailbox.
+      const created = await fetch(base + "/auth/v1/admin/users", {
+        method: "POST",
+        headers: {
+          apikey: service,
+          Authorization: "Bearer " + service,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          email: handle + "@accounts.readora.invalid",
+          password,
+          email_confirm: true,
+          app_metadata: { handle },
+          user_metadata: { name: name.trim() },
+        }),
+      });
+      if (!created.ok) {
+        return result("Không tạo được tài khoản. Hãy thử tên khác.", 409);
+      }
+      return result(true);
+    }
     const auth = req.headers.get("Authorization");
     if (!auth || req.method !== "POST") return result("Cần đăng nhập.", 401);
     const check = await fetch(base + "/auth/v1/user", {
@@ -129,13 +163,17 @@ export async function handler(req: Request) {
         const name =
           String(user.user_metadata?.name || "Nhóm dịch").trim().slice(0, 60) ||
           "Nhóm dịch";
-        [me] = await db("readora_creators", { id: user.id, name });
+        [me] = await db("readora_creators", {
+          id: user.id,
+          name,
+          handle: user.app_metadata?.handle || null,
+        });
       }
       const mine = await db(
         "readora_series?select=id,title&owner=eq." + user.id,
       );
       const pending = me.role === "admin"
-        ? await db("readora_creators?select=id,name&role=eq.pending")
+        ? await db("readora_creators?select=id,name,handle&role=eq.pending")
         : [];
       return result({ me, mine, pending });
     }

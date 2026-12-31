@@ -1,20 +1,20 @@
 # Readora
 
 ## Tài khoản nhóm dịch
-Creator đăng ký bằng email tại creator.html, xác nhận email và đăng nhập.
+Creator đăng ký bằng tên đăng nhập và mật khẩu tại creator.html.
 Quản trị viên duyệt tài khoản trên cùng trang. Nhóm đã duyệt có thể tạo bộ
 và gửi chương mới cho các bộ của mình. Không tự động chuyển quyền từ tài khoản
 GitHub cũ. Tên nhóm và ảnh công khai. Chương mới ghi vào Supabase, ảnh lên
 Cloudinary. Các chương có sẵn trong catalog.js tiếp tục hoạt động độc lập.
 
 ## Triển khai
-1. Dùng Supabase riêng cho Readora, bật xác minh email và thêm URL chuyển hướng
-   https://hlbphucc.github.io/websitee/creator.html vào Auth. Cấu hình SMTP cho
-   email của người dùng thực tế. Chạy migration trong supabase/migrations.
+1. Dùng Supabase riêng cho Readora. Chạy các migration trong supabase/migrations.
+   Tên đăng nhập ánh xạ tới định danh nội bộ tại accounts.readora.invalid.
+   Không gửi thư tới tên miền này. Chưa hỗ trợ khôi phục mật khẩu qua email.
 2. Đặt CLOUDINARY_UPLOAD_KEY và CLOUDINARY_UPLOAD_SECRET trong Edge Function
    Secrets cho dnc8kvt6m. Dùng khóa riêng được phép upload. Không sửa khóa Viewer.
 3. Deploy hàm readora trong supabase/functions. Hàm tự kiểm tra người dùng qua
-   Auth với mọi thao tác ghi, chỉ cho phép đọc catalog khi chưa đăng nhập.
+   Auth trước khi đăng truyện. Khách chỉ có thể đăng ký và đọc catalog.
 4. Đặt URL dự án và publishable key công khai vào platform trong app.js.
    Không bao giờ dùng service role hay khóa Cloudinary trong frontend.
 5. Đăng ký và đăng nhập lần đầu. Kiểm tra UUID chủ trang trong Auth rồi đặt
