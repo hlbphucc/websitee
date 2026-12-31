@@ -28,6 +28,13 @@ async function db(path: string, data?: unknown, method = "POST") {
   if (!res.ok) throw new Error("db");
   return res.json();
 }
+function credentials() {
+  return {
+    key: (env("CLOUDINARY_UPLOAD_KEY") || env("CLOUDINARY_API_KEY")).trim(),
+    secret: (env("CLOUDINARY_UPLOAD_SECRET") || env("CLOUDINARY_API_SECRET"))
+      .trim(),
+  };
+}
 async function upload(req: Request, owner: string) {
   const bytes = new Uint8Array(await req.arrayBuffer());
   if (!bytes.length || bytes.length > 10000000) {
@@ -53,9 +60,14 @@ async function upload(req: Request, owner: string) {
   ) {
     return result("Đã đạt hạn mức ngày.", 429);
   }
-  const key = env("CLOUDINARY_UPLOAD_KEY"),
-    secret = env("CLOUDINARY_UPLOAD_SECRET");
-  if (!key || !secret) return result("Chưa cấu hình quyền tải ảnh.", 503);
+  const { key, secret } = credentials();
+  if (!key || !secret) {
+    console.warn("Readora upload configuration", {
+      hasKey: !!key,
+      hasSecret: !!secret,
+    });
+    return result("Chưa cấu hình quyền tải ảnh.", 503);
+  }
   const id = crypto.randomUUID(), pid = "readora-creators/" + id;
   const fields = {
     allowed_formats: "jpg,jpeg,png,webp",
@@ -175,7 +187,14 @@ export async function handler(req: Request) {
       const pending = me.role === "admin"
         ? await db("readora_creators?select=id,name,handle&role=eq.pending")
         : [];
-      return result({ me, mine, pending });
+      const { key, secret } = credentials();
+      const missing = me.role === "admin"
+        ? [
+          !key && "CLOUDINARY_UPLOAD_KEY",
+          !secret && "CLOUDINARY_UPLOAD_SECRET",
+        ].filter(Boolean)
+        : undefined;
+      return result({ me, mine, pending, missing });
     }
     if (!me || !["creator", "admin"].includes(me.role)) {
       return result("Tài khoản chưa được duyệt.", 403);

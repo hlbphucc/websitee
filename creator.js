@@ -75,10 +75,20 @@ async function request(path,body,session=true){
 const api=(action,body={})=>request('/functions/v1/readora?action='+action,body);
 async function dashboard(){
   studio.hidden=true;$('#approvals').replaceChildren();
-  const {me,mine,pending}=await api('me');
+  const {me,mine,pending,missing}=await api('me');
   auth.hidden=true;$('#account').hidden=false;
   statusBox.textContent=me.name+' · '+(me.role==='pending'?'Chờ quản trị viên duyệt · Mã tài khoản: '+me.id:me.role==='blocked'?'Đã khóa':me.role==='admin'?'Quản trị viên':'Đã duyệt');
   if(!['creator','admin'].includes(me.role))return;
+  if(me.role==='admin'&&Array.isArray(missing)){
+    const note=document.createElement('p');
+    note.textContent=missing.length?'Máy chủ chưa nhận được '+missing.join(', ')+'. ':'Máy chủ đã nhận đủ hai biến Cloudinary. Quyền ghi sẽ được kiểm tra khi tải ảnh.';
+    if(missing.length){
+      const link=document.createElement('a');
+      link.href='https://supabase.com/dashboard/project/wqzecmhskusegmhvhowg/functions/secrets';
+      link.target='_blank';link.rel='noopener';link.textContent='Kiểm tra Edge Function Secrets ↗';note.append(link);
+    }
+    $('#approvals').append(note);
+  }
   await loadSeries();
   story.length=1;
   for(const item of mine)story.add(new Option(item.title,'studio-'+item.id));
