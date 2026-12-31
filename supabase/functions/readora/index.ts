@@ -71,6 +71,7 @@ async function upload(req: Request, owner: string) {
   const id = crypto.randomUUID(), pid = "readora-creators/" + id;
   const fields = {
     allowed_formats: "jpg,jpeg,png,webp",
+    asset_folder: "readora-creators",
     overwrite: "false",
     public_id: pid,
     timestamp: String(Math.floor(Date.now() / 1000)),
