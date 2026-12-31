@@ -15,6 +15,17 @@ const profile = read('name','');
 const stars = new Set(read('stars',[]));
 const progress = read('progress',{});
 const ids = Object.keys(books);
+const platform={url:'',key:''};
+async function loadSeries(){
+  if(!platform.url)return;
+  const r=await fetch(platform.url+'/functions/v1/readora?action=catalog',{headers:{apikey:platform.key},signal:AbortSignal.timeout(8000)});
+  if(!r.ok)throw Error();
+  for(const b of await r.json()){
+    const key='studio-'+b.id;
+    if(!books[key])ids.push(key);
+    books[key]={...b,hasCover:true,isNew:true};
+  }
+}
 const url = (id,n) => 'reader.html?story='+encodeURIComponent(id)+(n?'&chapter='+n:'');
 const ready = id => books[id].chapters.filter(c=>c.ready);
 const resume = id => ready(id).find(c=>c.id===progress[id]?.chapter) || ready(id)[0];
@@ -139,6 +150,7 @@ function reader(){
     if(next)navigateReader(url(id,next.id));
   };
 }
+function showPage(){
 switch(page){
   case 'creator':break;
   case 'reader':
@@ -156,6 +168,9 @@ switch(page){
   case 'loginpage':
     main.innerHTML=`<h1>Hồ sơ của bạn</h1><p>Tên hiển thị chỉ lưu trên trình duyệt này. Để trống để xoá tên.</p>
     <form><input aria-label="Tên hiển thị" maxlength="24" value="${esc(profile)}"><button>Lưu</button></form>`;
+    main.insertAdjacentHTML('beforeend','<p><a class="cta" href="creator.html">Đăng nhập / Đăng ký nhóm dịch →</a></p>');
     $('form').onsubmit=e=>{e.preventDefault();save('name',$('input').value.trim());location.assign('library.html')};break;
   default:browse();
 }
+}
+if(page!=='creator')loadSeries().catch(()=>{$('#notice').textContent='Không tải được truyện mới. Vui lòng tải lại trang.'}).finally(showPage);

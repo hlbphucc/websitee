@@ -2,7 +2,7 @@
 const studio=$('#studio'), story=$('#story'), chapter=$('#chapter'), message=$('#message');
 const mb=1000000;
 let pages=[], downloads=[], revision=0;
-for(const id of ids) story.add(new Option(books[id].title,id));
+
 function resetPackage(){
   revision++;
   downloads.forEach(u=>URL.revokeObjectURL(u));
@@ -16,7 +16,7 @@ story.onchange=()=>{
   $('#fresh').hidden=!!b;
   $('#title').disabled=$('#cover').disabled=!!b;
   chapter.value=b?Math.max(0,...b.chapters.map(c=>c.id))+1:1;
-  $('#hint').textContent=b?'Chỉ nhóm được phân công hoặc chủ Readora có thể đăng cho bộ này.':'';
+  $('#hint').textContent=b?'Bạn đang thêm chương cho truyện của nhóm mình.':'';
 };
 function render(){
   resetPackage();
@@ -56,61 +56,103 @@ $('.drop').ondragover=e=>e.preventDefault();
 $('.drop').ondrop=e=>{e.preventDefault();add([...e.dataTransfer.files])};
 render();
 
-// Store compressed image files without recompressing. All entry names are generated ASCII.
-const table=Uint32Array.from({length:256},(_,x)=>{
-  for(let i=0;i<8;i++)x=(x>>>1)^((x&1)?0xedb88320:0);
-  return x;
-});
-function zip(entries){
-  const w=x=>[x&255,x>>>8&255],d=x=>[...w(x),...w(x>>>16)];
-  const body=[],index=[];
-  let offset=0;
-  for(const [name,data] of entries){
-    let crc=-1;
-    for(const byte of data)crc=table[(crc^byte)&255]^(crc>>>8);
-    const bytes=new TextEncoder().encode(name);
-    const fields=[...w(20),...w(0),...w(0),...w(0),...w(33),...d(~crc),...d(data.length),...d(data.length),...w(bytes.length),...w(0)];
-    const header=Uint8Array.of(...d(0x04034b50),...fields,...bytes);
-    body.push(header,data);
-    index.push(...d(0x02014b50),...w(20),...fields,...new Array(10).fill(0),...d(offset),...bytes);
-    offset+=header.length+data.length;
+const statusBox=$('#status'), auth=$('#auth'), mode=$('#mode');
+const uploaded=new WeakMap();
+let token=sessionStorage.getItem('creator-session'),signup=false,busy=false;
+if(location.hash)history.replaceState(null,'',location.pathname);
+async function request(path,body,session=true){
+  const headers={apikey:platform.key};
+  if(session)headers.Authorization='Bearer '+token;
+  if(!(body instanceof File))headers['Content-Type']='application/json';
+  const r=await fetch(platform.url+path,{method:'POST',headers,body:body instanceof File?body:JSON.stringify(body)});
+  const data=await r.json();
+  if(!r.ok){
+    if(session&&r.status===401){sessionStorage.removeItem('creator-session');auth.hidden=false;studio.hidden=true}
+    throw Error(typeof data==='string'?data:session?'Không kết nối được máy chủ.':'Kiểm tra email, mật khẩu và xác nhận email trước khi đăng nhập.');
   }
-  const count=w(entries.length);
-  return new Blob([...body,new Uint8Array(index),Uint8Array.of(...d(0x06054b50),...d(0),...count,...count,...d(index.length),...d(offset),...w(0))],{type:'application/zip'});
+  return data;
 }
-studio.onsubmit=async e=>{
-  e.preventDefault();resetPackage();
-  const token=revision, id=story.value, n=Number(chapter.value), title=id?books[id].title:$('#title').value.trim();
-  const cover=$('#cover').files[0];
-  if(!title||!pages.length||(!id&&!valid(cover))){message.textContent='Cần tên truyện, ảnh bìa hợp lệ cho truyện mới và ít nhất một trang.';return}
-  if(id&&books[id].chapters.some(c=>c.id===n)){message.textContent='Chương đã tồn tại.';return}
-  const files=pages.map(p=>p.file);
-  if(!id)files.unshift(cover);
-  if(files.reduce((s,f)=>s+f.size,0)>100*mb){message.textContent='Tổng dung lượng gồm bìa vượt 100 MB.';return}
-  message.textContent='Đang kiểm tra ảnh…';
-  try{
-    const parts=[[]];let size=0;
-    for(const [i,f] of files.entries()){
-      if(token!==revision)return;
-      const image=await createImageBitmap(f);
-      const large=image.width*image.height>24000000;image.close();
-      if(large)throw Error();
-      if(size+f.size>23*mb){parts.push([]);size=0}
-      const key=!id&&!i?'cover':String(id?i+1:i).padStart(3,'0');
-      parts.at(-1).push([key+'.'+f.type.split('/')[1],new Uint8Array(await f.arrayBuffer())]);
-      size+=f.size;
-    }
-    if(token!==revision)return;
-    message.textContent='1. Tải tất cả các gói ZIP bên dưới.';
-    const box=$('#send');
-    parts.forEach((part,i)=>{
-      const a=document.createElement('a');a.href=URL.createObjectURL(zip(part));downloads.push(a.href);
-      a.download='readora-'+n+'-'+(i+1)+'.zip';a.textContent='Tải '+a.download;box.append(a);
-    });
-    const a=document.createElement('a');
-    const meta={story:id,title,chapter:n,pages:pages.length,parts:parts.length};
-    a.href='https://github.com/hlbphucc/websitee/issues/new?'+new URLSearchParams({title:'[Readora] Chapter '+n,body:JSON.stringify(meta)+'\n\n'});
-    a.target='_blank';a.rel='noopener';a.textContent='2. Mở GitHub và đính kèm ZIP ↗';
-    box.append(a,'Kéo các gói ZIP vào dưới dòng thông tin có sẵn, chờ tải xong rồi bấm Create. Readora sẽ phản hồi ngay trong bài gửi.');
-  }catch{if(token===revision)message.textContent='Không đọc được ảnh hoặc ảnh lớn hơn 24 triệu điểm ảnh.'}
+const api=(action,body={})=>request('/functions/v1/readora?action='+action,body);
+async function dashboard(){
+  studio.hidden=true;$('#approvals').replaceChildren();
+  const {me,mine,pending}=await api('me');
+  auth.hidden=true;$('#account').hidden=false;
+  statusBox.textContent=me.name+' · '+(me.role==='pending'?'Chờ quản trị viên duyệt':me.role==='blocked'?'Đã khóa':'Đã duyệt');
+  if(!['creator','admin'].includes(me.role))return;
+  await loadSeries();
+  story.length=1;
+  for(const item of mine)story.add(new Option(item.title,'studio-'+item.id));
+  story.onchange();studio.hidden=false;
+  for(const user of pending){
+    const row=document.createElement('p'),btn=document.createElement('button');
+    row.textContent=user.name+' · '+user.id+' ';
+    btn.textContent='Duyệt tài khoản';
+    btn.onclick=async()=>{
+      btn.disabled=true;
+      try{await api('approve',{id:user.id});row.remove()}
+      catch(e){statusBox.textContent=e.message;btn.disabled=false}
+    };
+    row.append(btn);$('#approvals').append(row);
+  }
+}
+mode.onclick=()=>{
+  signup=!signup;
+  $('#pen').hidden=!signup;$('#name').required=signup;
+  $('#password').autocomplete=signup?'new-password':'current-password';
+  $('#enter').textContent=signup?'Đăng ký':'Đăng nhập';
+  mode.textContent=signup?'Đã có tài khoản? Đăng nhập':'Đăng ký tài khoản';
 };
+auth.onsubmit=async e=>{
+  e.preventDefault();
+  $('#enter').disabled=mode.disabled=true;
+  try{
+    const data={email:$('#email').value.trim(),password:$('#password').value};
+    if(signup)data.data={name:$('#name').value.trim()};
+    const login=await request('/auth/v1/'+(signup?'signup?redirect_to='+encodeURIComponent(location.origin+location.pathname):'token?grant_type=password'),data,false);
+    $('#password').value='';
+    if(!login.access_token){
+      signup=false;$('#pen').hidden=true;$('#name').required=false;
+      $('#enter').textContent='Đăng nhập';mode.textContent='Đăng ký tài khoản';$('#password').autocomplete='current-password';
+      statusBox.textContent='Hãy xác nhận email rồi đăng nhập để gửi yêu cầu duyệt.';return;
+    }
+    token=login.access_token;sessionStorage.setItem('creator-session',token);
+    await dashboard();
+  }catch(err){statusBox.textContent=err.message}
+  finally{$('#enter').disabled=mode.disabled=false}
+};
+$('#logout').onclick=async()=>{
+  sessionStorage.removeItem('creator-session');
+  try{await fetch(platform.url+'/auth/v1/logout?scope=local',{method:'POST',headers:{apikey:platform.key,Authorization:'Bearer '+token}})}
+  finally{location.reload()}
+};
+$('#refresh').onclick=()=>dashboard().catch(e=>statusBox.textContent=e.message);
+studio.onsubmit=async e=>{
+  e.preventDefault();if(busy)return;
+  const key=story.value,n=Number(chapter.value),title=key?books[key].title:$('#title').value.trim();
+  const files=pages.map(p=>p.file);
+  if(!title||!files.length){message.textContent='Hãy nhập tên truyện và chọn ảnh trang.';return}
+  if(key&&books[key].chapters.some(c=>c.id===n)){message.textContent='Chương đã tồn tại.';return}
+  if(!key)files.unshift($('#cover').files[0]);
+  if(!files.every(valid)||files.reduce((s,f)=>s+f.size,0)>100*mb){message.textContent='Kiểm tra ảnh bìa và giới hạn 100 MB.';return}
+  busy=true;const bar=$('progress');bar.hidden=false;bar.max=files.length;bar.value=0;
+  const lock=v=>document.querySelectorAll('fieldset,#account button').forEach(x=>x.disabled=v);
+  lock(true);
+  try{
+    for(const f of files){
+      if(!uploaded.has(f)){
+        message.textContent='Đang tải ảnh '+(bar.value+1)+' / '+files.length;
+        const data=await api('upload',f);
+        uploaded.set(f,data.id);
+      }
+      bar.value++;
+    }
+    const images=files.map(f=>uploaded.get(f));
+    const cover=key?null:images.shift();
+    const response=await api('publish',{story:key.slice(7),title,chapter:n,cover,pages:images});
+    location.assign(url('studio-'+response.id,n));
+  }catch(err){message.textContent=err.message+' Hãy thử lại.'}
+  finally{busy=false;lock(false);bar.hidden=true}
+};
+if(!platform.url)statusBox.textContent='Khu đăng truyện đang chờ kết nối máy chủ.';
+else if(token)$('#refresh').click();
+else{auth.hidden=false;statusBox.textContent='Đăng nhập bằng email của nhóm dịch.'}

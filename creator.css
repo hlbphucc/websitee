@@ -1,4 +1,9 @@
 main{max-width:900px}
+[hidden]{display:none!important}
+#auth{max-width:490px;display:grid;gap:8px;padding:24px;border:1px solid var(--edge);border-radius:22px}
+#auth[hidden],#studio[hidden]{display:none}
+#account,#approvals{margin-bottom:20px}
+progress{width:100%;margin-top:16px}
 main a{color:var(--accent);text-decoration:underline}
 #studio{display:grid;gap:24px;margin:32px auto}
 fieldset{border:1px solid var(--edge);border-radius:20px;padding:clamp(14px,3vw,28px);min-width:0;margin:0}

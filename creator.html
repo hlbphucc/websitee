@@ -8,11 +8,16 @@
 <script defer src="creator.js"></script></head>
 <body><header></header><main>
 <small>READORA / NHÓM DỊCH</small><h1>Đăng truyện</h1>
-<p>Đăng bằng tài khoản GitHub đã được duyệt. <a href="https://github.com/hlbphucc/websitee/issues/new?title=%5BReadora%5D%20Creator&amp;body=T%C3%AAn%20nh%C3%B3m%20d%E1%BB%8Bch%3A%20" target="_blank" rel="noopener">Xin quyền đăng truyện ↗</a></p>
-<details><summary>Đăng truyện lần đầu?</summary>
-<p>Giữ nguyên tiêu đề yêu cầu, điền tên nhóm và gửi bằng tài khoản GitHub của bạn. Khi chủ Readora duyệt, dùng chính tài khoản đó để gửi chương. Truyện mới thuộc về tài khoản đã tạo bộ. Muốn dịch tiếp truyện có sẵn, hãy ghi tên bộ trong yêu cầu.</p>
-<p>Chủ Readora có thể <a href="https://github.com/hlbphucc/websitee/issues?q=is%3Aissue+is%3Aopen+Creator+in%3Atitle">xem yêu cầu</a> và bình luận <code>/approve</code> để cấp quyền đăng bộ mới.</p></details>
-<form id="studio">
+<p id="status" role="status">Đang kết nối…</p>
+<form id="auth" hidden>
+<label>Email<input type="email" required autocomplete="email" id="email"></label>
+<label>Mật khẩu<input type="password" required minlength="10" maxlength="64" id="password" autocomplete="current-password"></label>
+<label id="pen" hidden>Tên nhóm dịch<input id="name" maxlength="60" autocomplete="organization"></label>
+<button class="cta" id="enter">Đăng nhập</button>
+<button type="button" id="mode">Đăng ký tài khoản</button></form>
+<div id="account" hidden><button id="refresh">Kiểm tra trạng thái</button> <button id="logout">Đăng xuất</button></div>
+<div id="approvals"></div>
+<form id="studio" hidden>
 <fieldset><legend>01 · Thông tin chương</legend>
 <label>Bộ truyện<select id="story"><option value="">Tạo truyện mới</option></select></label>
 <div id="fresh"><label>Tên truyện<input id="title" maxlength="100" required placeholder="Nhập tên truyện"></label>
@@ -22,13 +27,13 @@
 <fieldset><legend>02 · Trang truyện</legend>
 <label class="drop">Chọn nhiều ảnh hoặc thả ảnh vào đây
 <input id="files" type="file" accept="image/jpeg,image/png,image/webp" multiple></label>
-<p>JPG, PNG, WebP · tối đa 10 MB/ảnh, 150 trang, 100 MB/gói. Ảnh được xếp theo tên file.</p>
+<p>JPG, PNG, WebP · tối đa 10 MB/ảnh, 150 trang, 100 MB/chương. Ảnh được xếp theo tên file.</p>
 <strong id="count" aria-live="polite"></strong><div id="thumbs"></div></fieldset>
 <fieldset><legend>03 · Gửi lên Readora</legend>
-<p>Ảnh và thông tin gửi qua GitHub sẽ công khai. Chỉ đăng nội dung bạn có quyền chia sẻ. Không gửi mật khẩu hoặc khóa API.</p>
+<p>Ảnh được lưu trên Cloudinary bằng liên kết công khai. Chương sẽ xuất hiện khi tải đủ trang.</p>
 <label><input type="checkbox" required> Tôi có quyền đăng bản dịch và các ảnh này.</label>
-<button class="cta" type="submit">Chuẩn bị gói ảnh →</button>
+<button class="cta" type="submit">Đăng chương →</button>
+<progress hidden></progress>
 <p id="message" role="status"></p><div id="send"></div></fieldset>
 </form>
-<a href="https://github.com/hlbphucc/websitee/issues?q=is%3Aissue+author%3A%40me">Xem trạng thái bài đã gửi ↗</a>
 </main><footer>Readora · Nhóm dịch</footer></body></html>
