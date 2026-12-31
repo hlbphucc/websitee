@@ -1,7 +1,9 @@
 name: Readora chapter sync
 on:
-  schedule:
-    - cron: '24/30 * * * *'
+  workflow_call:
+    secrets:
+      CLOUDINARY_URL:
+        required: true
   workflow_dispatch:
     inputs:
       check_only:
@@ -21,6 +23,8 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
       - name: Test chapter import
         run: python3 -B -m unittest test_sync
       - name: Read Cloudinary

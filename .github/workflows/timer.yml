@@ -1,0 +1,70 @@
+name: Readora 30-minute timer
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/timer.yml']
+  schedule:
+    - cron: '24,54 * * * *'
+  workflow_dispatch:
+    inputs:
+      due:
+        description: 'Internal deadline (Unix seconds)'
+        required: true
+        type: string
+permissions: {}
+jobs:
+  watchdog:
+    if: github.event_name != 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      actions: write
+    concurrency: readora-watchdog
+    steps:
+      - name: Arm timer only when no recent tick is pending
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          endpoint="repos/$GITHUB_REPOSITORY/actions/workflows/timer.yml"
+          cutoff=$(date -u -d '45 minutes ago' +%FT%TZ)
+          runs=$(gh api "$endpoint/runs?event=workflow_dispatch&branch=main&per_page=5")
+          if jq -e --arg t "$cutoff" 'any(.workflow_runs[]; .created_at > $t and .status != "completed")' <<<"$runs"; then
+            echo "Timer already active"
+            exit 0
+          fi
+          gh workflow run timer.yml -R "$GITHUB_REPOSITORY" --ref main -f due="$(($(date +%s)+1800))"
+  tick:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.run_attempt == 1
+    environment: readora-chapter-timer
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    permissions:
+      actions: write
+    concurrency: readora-single-tick
+    steps:
+      - name: Align with deadline and arm one successor
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DUE: ${{ inputs.due }}
+        run: |
+          [[ "$DUE" =~ ^[1-9][0-9]{9}$ ]]
+          now=$(date +%s)
+          created=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --jq .created_at)
+          # Stop if the environment wait timer is removed.
+          (( now - $(date -d "$created" +%s) >= 1680 ))
+          (( DUE - now <= 120 ))
+          if (( DUE > now )); then sleep "$((DUE-now))"; fi
+          next=$((DUE+1800))
+          now=$(date +%s)
+          if (( next < now+1680 )); then next=$((now+1800)); fi
+          echo "Next deadline: $(date -u -d @$next)"
+          gh workflow run timer.yml -R "$GITHUB_REPOSITORY" --ref main -f due="$next"
+  sync:
+    needs: tick
+    if: needs.tick.result == 'success'
+    permissions:
+      contents: write
+      pages: write
+    uses: ./.github/workflows/chapters.yml
+    secrets:
+      CLOUDINARY_URL: ${{ secrets.CLOUDINARY_URL }}

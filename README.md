@@ -10,8 +10,14 @@ Name pages 001.jpg, 002.jpg through 020.jpg. PNG, JPEG, WebP and AVIF are
 supported. Use a separate folder per chapter. Missing or duplicate numbers
 block publication. Existing chapters are never overwritten.
 
-GitHub Actions checks Cloudinary at minutes 24 and 54 of each hour (UTC).
-GitHub can delay scheduled runs. Check the schedule event in the Actions history.
+Readora 30-minute timer runs on GitHub. The readora-chapter-timer environment
+must have a 29-minute wait timer. Each tick aligns to its deadline, queues
+one successor with the built-in GitHub token and calls the chapter importer.
+The automated ticks appear as workflow_dispatch by github-actions[bot].
+Check the sync job start times, not the run creation times. GitHub queue
+delays can shift these times. A push to timer.yml or the backup cron at
+minutes 24 and 54 starts the timer if it is missing. To stop it, disable
+timer.yml and cancel any waiting tick. Do not remove the wait timer.
 Set the repository Actions secret CLOUDINARY_URL using the Cloudinary
 environment URL for dnc8kvt6m. Never commit it. To sync immediately, open
 Actions → Readora chapter sync → Run workflow on main, leaving check_only off.
