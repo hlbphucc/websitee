@@ -6,7 +6,7 @@ h1{font-size:clamp(36px,5vw,60px);margin:8px 0}
 small{color:var(--accent);letter-spacing:.14em;font-weight:750}
 .metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:24px 0}
 .metrics button{text-align:left;border-radius:19px;padding:18px 22px;font-weight:600}
-.metrics strong{display:block;font: bold 36px Georgia;margin-top:6px}
+.metrics strong{display:block;font:bold 36px/1.2 var(--serif);margin-top:6px}
 .metrics button[aria-pressed=true]{background:#283326;border-color:#52614d;color:#ffdb96}
 .filters{margin-bottom:18px}
 .filters input{flex:1;min-width:180px}
