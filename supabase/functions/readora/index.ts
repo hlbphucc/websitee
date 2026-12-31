@@ -171,6 +171,16 @@ export async function handler(req: Request) {
     }
     const profile = "readora_creators?id=eq." + user.id;
     let [me] = await db(profile);
+    if (action === "admin") {
+      if (me?.role !== "admin") return result("Chỉ quản trị viên có quyền truy cập.", 403);
+      const { cmd, ...payload } = await req.json();
+      if (cmd !== "list" && !uuid(payload.id)) return result("Mã không hợp lệ.", 400);
+      try {
+        return result(await db("rpc/readora_admin", { actor: user.id, cmd, payload }));
+      } catch {
+        return result("Không thể thực hiện. Hãy làm mới và kiểm tra tên truyện trùng.", 409);
+      }
+    }
     if (action === "me") {
       if (!me) {
         const name =
@@ -183,7 +193,7 @@ export async function handler(req: Request) {
         });
       }
       const mine = await db(
-        "readora_series?select=id,title&owner=eq." + user.id,
+        "readora_series?select=id,title,hidden,readora_chapters(number,hidden)&owner=eq." + user.id,
       );
       const pending = me.role === "admin"
         ? await db("readora_creators?select=id,name,handle&role=eq.pending")

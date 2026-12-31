@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="vi"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Quản trị · Readora</title>
+<script>try{document.documentElement.dataset.theme=localStorage.theme||'light'}catch{}</script>
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="admin.css">
+<script defer src="catalog.js"></script><script defer src="app.js?v=admin1"></script>
+<script defer src="admin.js"></script></head>
+<body><header></header><main>
+<div class="heading"><div><small>READORA / QUẢN TRỊ</small><h1>Quản lý nội dung</h1></div>
+<div class="tools"><button id="reload">Làm mới</button><a href="creator.html">Tài khoản ↗</a></div></div>
+<p id="feedback" role="status">Đang kiểm tra quyền truy cập…</p>
+<a hidden class="cta" id="signin" href="creator.html?next=admin">Đăng nhập quản trị →</a>
+<div id="panel" hidden>
+<div class="metrics" aria-label="Chọn danh sách">
+<button data-view="pending">Chờ duyệt<strong></strong></button>
+<button data-view="people">Nhóm dịch<strong></strong></button>
+<button data-view="stories">Bộ truyện<strong></strong></button>
+</div>
+<div class="tools filters"><input type="search" id="query" aria-label="Tìm kiếm" placeholder="Tìm nhóm dịch, @tài khoản…">
+<select id="filter" aria-label="Lọc theo trạng thái"></select></div>
+<div id="results"></div>
+<p class="hint">Ẩn nội dung sẽ gỡ khỏi danh mục và trình đọc sau khi tải lại. Đường dẫn ảnh Cloudinary vẫn công khai.</p>
+</div>
+<dialog id="preview" aria-labelledby="caption"><div class="heading"><h2 id="caption"></h2><button id="close">Đóng</button></div><div id="sheets"></div></dialog>
+</main><footer>Readora · Quản trị</footer></body></html>

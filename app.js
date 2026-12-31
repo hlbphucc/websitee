@@ -173,4 +173,4 @@ switch(page){
   default:browse();
 }
 }
-if(page!=='creator')loadSeries().catch(()=>{$('#notice').textContent='Không tải được truyện mới. Vui lòng tải lại trang.'}).finally(showPage);
+if(!['creator','admin'].includes(page))loadSeries().catch(()=>{$('#notice').textContent='Không tải được truyện mới. Vui lòng tải lại trang.'}).finally(showPage);

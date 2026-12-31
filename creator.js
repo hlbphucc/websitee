@@ -16,7 +16,7 @@ story.onchange=()=>{
   $('#fresh').hidden=!!b;
   $('#title').disabled=$('#cover').disabled=!!b;
   chapter.value=b?Math.max(0,...b.chapters.map(c=>c.id))+1:1;
-  $('#hint').textContent=b?'Bạn đang thêm chương cho truyện của nhóm mình.':'';
+  $('#hint').textContent=b?.hidden?'Bộ truyện đang bị ẩn. Chương mới cũng sẽ bị ẩn.':b?'Bạn đang thêm chương cho truyện của nhóm mình.':'';
 };
 function render(){
   resetPackage();
@@ -76,10 +76,17 @@ const api=(action,body={})=>request('/functions/v1/readora?action='+action,body)
 async function dashboard(){
   studio.hidden=true;$('#approvals').replaceChildren();
   const {me,mine,pending,missing}=await api('me');
+  if(me.role==='admin' && new URLSearchParams(location.search).get('next')==='admin'){
+    location.replace('admin.html');return;
+  }
   auth.hidden=true;$('#account').hidden=false;
   statusBox.textContent=me.name+' · '+(me.role==='pending'?'Chờ quản trị viên duyệt · Mã tài khoản: '+me.id:me.role==='blocked'?'Đã khóa':me.role==='admin'?'Quản trị viên':'Đã duyệt');
   if(!['creator','admin'].includes(me.role))return;
   if(me.role==='admin'&&Array.isArray(missing)){
+    const panel=document.createElement('a');
+    panel.className='cta';panel.href='admin.html';
+    panel.textContent='Quản trị · '+pending.length+' nhóm chờ duyệt →';
+    $('#approvals').append(panel);
     const note=document.createElement('p');
     note.textContent=missing.length?'Máy chủ chưa nhận được '+missing.join(', ')+'. ':'Máy chủ đã nhận đủ hai biến Cloudinary. Quyền ghi sẽ được kiểm tra khi tải ảnh.';
     if(missing.length){
@@ -89,21 +96,13 @@ async function dashboard(){
     }
     $('#approvals').append(note);
   }
-  await loadSeries();
   story.length=1;
-  for(const item of mine)story.add(new Option(item.title,'studio-'+item.id));
-  story.onchange();studio.hidden=false;
-  for(const user of pending){
-    const row=document.createElement('p'),btn=document.createElement('button');
-    row.textContent=user.name+' · '+(user.handle?'@'+user.handle:user.id)+' ';
-    btn.textContent='Duyệt tài khoản';
-    btn.onclick=async()=>{
-      btn.disabled=true;
-      try{await api('approve',{id:user.id});row.remove()}
-      catch(e){statusBox.textContent=e.message;btn.disabled=false}
-    };
-    row.append(btn);$('#approvals').append(row);
+  for(const item of mine){
+    const key='studio-'+item.id;
+    books[key]={title:item.title,hidden:item.hidden,chapters:item.readora_chapters.map(c=>({id:c.number}))};
+    story.add(new Option(item.title+(item.hidden?' · Đã ẩn':''),key));
   }
+  story.onchange();studio.hidden=false;
 }
 mode.onclick=()=>{
   signup=!signup;
@@ -155,7 +154,10 @@ studio.onsubmit=async e=>{
     const images=files.map(f=>uploaded.get(f));
     const cover=key?null:images.shift();
     const response=await api('publish',{story:key.slice(7),title,chapter:n,cover,pages:images});
-    location.assign(url('studio-'+response.id,n));
+    if(books[key]?.hidden){
+      alert('Đã lưu chương. Bộ truyện vẫn đang bị ẩn.');
+      location.reload();
+    }else location.assign(url('studio-'+response.id,n));
   }catch(err){message.textContent=err.message+' Hãy thử lại.'}
   finally{busy=false;lock(false);bar.hidden=true}
 };
