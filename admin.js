@@ -95,12 +95,24 @@
       return button(label,()=>change(c?'chapter':'series',{id:s.id,number:c?.number,hidden:!state},
         label+(c?' '+c.number:'')+' của “'+s.title+'”?'+(c&&s.hidden?' Cả bộ vẫn đang ẩn.':'')));
     };
-    actions.append(button('Đổi tên',()=>{
-      const title=prompt('Tên truyện mới',s.title)?.trim();
-      if(!title||title===s.title)return;
-      if(title.length>100){feedback.textContent='Tên truyện tối đa 100 ký tự.';return}
-      change('rename',{id:s.id,before:s.title,title},'Đổi tên “'+s.title+'” thành “'+title+'”?');
-    }),toggle());
+    const rename=button('Đổi tên',()=>{
+      const form=node('form'),input=node('input'),submit=node('button','Lưu tên','cta');
+      input.setAttribute('aria-label','Tên truyện mới');
+      input.required=true;input.maxLength=100;input.value=s.title;
+      const cancel=button('Hủy',()=>{form.remove();actions.hidden=false;rename.focus()});
+      cancel.type='button';
+      input.oninput=()=>input.setCustomValidity('');
+      input.onkeydown=e=>{if(e.key==='Escape')cancel.click()};
+      form.onsubmit=e=>{
+        e.preventDefault();
+        const title=input.value.trim();
+        if(!title){input.setCustomValidity('Hãy nhập tên truyện.');input.reportValidity();return}
+        if(title===s.title){cancel.click();return}
+        change('rename',{id:s.id,before:s.title,title},'Đổi tên “'+s.title+'” thành “'+title+'”?');
+      };
+      form.append(input,submit,cancel);actions.hidden=true;actions.after(form);input.select();
+    });
+    actions.append(rename,toggle());
     const details=node('details');details.append(node('summary',chapters.length+' chương'));
     details.open=expanded.has(s.id);
     details.ontoggle=()=>{if(details.isConnected)details.open?expanded.add(s.id):expanded.delete(s.id)};

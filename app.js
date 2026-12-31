@@ -75,8 +75,18 @@ function cards(list) {
 function library(){
   const history=ids.filter(i=>progress[i]).sort((a,b)=>progress[b].time-progress[a].time);
   main.innerHTML='<h1>Tủ sách</h1><h2>Đọc tiếp</h2>'+history.map(i=>
-    `<p><a href="${url(i,progress[i].chapter)}">${esc(books[i].title)} · Chương ${progress[i].chapter} →</a></p>`).join('')+
+    `<p><a href="${url(i,progress[i].chapter)}">${esc(books[i].title)} · Chương ${progress[i].chapter} →</a>
+    <button data-forget="${esc(i)}" aria-label="Bỏ khỏi Đọc tiếp: ${esc(books[i].title)}">Bỏ khỏi Đọc tiếp</button></p>`).join('')+
     (history.length?'':'<p>Chưa có lịch sử đọc.</p>')+'<h2>Yêu thích</h2><section>'+cards(ids.filter(i=>stars.has(i)))+'</section>';
+  for(const button of main.querySelectorAll('[data-forget]')){
+    button.onclick=()=>{
+      const id=button.dataset.forget;
+      if(!confirm('Xóa tiến độ đọc của “'+books[id].title+'” trên thiết bị này?'))return;
+      const latest=read('progress',{});
+      delete latest[id];delete progress[id];
+      save('progress',latest);library();
+    };
+  }
 }
 function browse(){
   const home=!page||['home','index'].includes(page);
